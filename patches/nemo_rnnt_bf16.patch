@@ -1,0 +1,12 @@
+--- a/nemo/collections/asr/losses/rnnt.py
++++ b/nemo/collections/asr/losses/rnnt.py
+@@ -446,6 +446,9 @@
+         max_logit_len = input_lengths.max()
+         max_targets_len = target_lengths.max()
+ 
++        if log_probs.dtype == torch.bfloat16:  # numba cannot take bf16 tensors
++            log_probs = log_probs.float()
++
+         # Force cast joint to float32
+         if not self._force_float32 and numba_utils.is_numba_cuda_fp16_supported():
+             # Execute the kernel in fp16

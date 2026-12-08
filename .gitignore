@@ -1,0 +1,26 @@
+# secrets / personal links
+.env
+data/urls.txt
+data/private/
+
+# data, models, outputs (large)
+raw/
+audio16k/
+manifests/
+models/
+exp/
+preds/
+logs/
+*.nemo
+*.ckpt
+*.wav
+*.parquet
+*.tar
+
+# environment / tools
+.venv/
+NeMo/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store

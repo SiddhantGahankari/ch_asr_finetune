@@ -1,0 +1,3 @@
+# One signed RESPIN download link per line (from the RESPIN download page / email).
+# Copy this file to data/urls.txt (git-ignored) and paste your links there. They are personal and expire.
+# https://...IISc_RESPIN_train_ch_small.tar.gz?X-Amz-...
