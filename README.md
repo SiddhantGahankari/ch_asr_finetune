@@ -22,8 +22,8 @@ model.
 | [SraVaani-1.0](https://huggingface.co/ARTPARK-IISc/SraVaani-1.0) (430M, reference) | - | 12.80 / 3.71 | **32.49** / **12.27** |
 
 ¹ 10.9 h human-transcribed + 13.3 h pseudo-labelled Vaani clips from our own labelling pipeline. The public recipe
-below builds the same kind of set: the `train` split of `Vaani-transcription-part` plus agreement-filtered pseudo
-labels on untranscribed Vaani audio.
+below builds the same kind of set: the `train` split of `Vaani-transcription-part` plus confidence-filtered
+SraVaani-1.0 pseudo labels on untranscribed Vaani audio.
 
 - **RESPIN test**: the full official Chhattisgarhi test split, with no utterances filtered out.
 - **Vaani test**: the Chhattisgarhi `test` split of `ARTPARK-IISc/Vaani-transcription-part`. Vaani transcripts put
@@ -41,8 +41,9 @@ labels on untranscribed Vaani audio.
      is removed from training.
    - **Vaani**: spontaneous, image-prompted speech, in two parts.
      - **Human-transcribed**: the `train` split of `ARTPARK-IISc/Vaani-transcription-part`.
-     - **Pseudo-labelled**: untranscribed `ARTPARK-IISc/Vaani` audio. It is transcribed with the stage-1 model, and a
-       clip is kept only when its RNNT and CTC transcripts agree.
+     - **Pseudo-labelled**: untranscribed `ARTPARK-IISc/Vaani` audio. It is transcribed by
+       [SraVaani-1.0](https://huggingface.co/ARTPARK-IISc/SraVaani-1.0) as the teacher, and a clip is kept only when
+       the teacher is confident (mean token probability) and the text passes the normalization filters.
    - Every Vaani clip that is also in the Vaani test or validation set is removed from training, matched by audio
      hash.
 2. **Text normalization** is the same in every script:
@@ -69,11 +70,11 @@ scripts/
   make_respin_test_official.py   full official RESPIN test split as a manifest (no filtering)
   download_vaani_split.py        Vaani test / validation / train split from HF -> 16 kHz wavs + manifest
   vaani_to_nemo.py               text normalization + (optional) your own Vaani labelling CSV -> manifests
-  vaani_pseudo_label.py          pseudo-label untranscribed Vaani audio (RNNT/CTC agreement filter)
+  vaani_pseudo_label.py          pseudo-label untranscribed Vaani audio with SraVaani-1.0
   make_train_mix.py              RESPIN + Vaani -> train_respin_vaani.json / val_respin_vaani.json
   finetune_fast.py               fine-tuning entry point (lower-encoder freezing)
   run_finetune.sh                trial / full training run with all overrides
-  run_respin_vaani_pipeline.sh   Vaani splits -> train -> pseudo-label -> retrain, end to end
+  run_respin_vaani_pipeline.sh   Vaani splits -> SraVaani pseudo labels -> train, end to end
   eval_wer.py                    WER/CER of a NeMo model on a manifest (CTC or RNNT)
   eval_sravaani.py               WER/CER of SraVaani-1.0 on a manifest
 patches/nemo_rnnt_bf16.patch     lets NeMo's numba RNNT loss accept bf16
@@ -109,7 +110,7 @@ python scripts/eval_wer.py --model exp/respin_vaani_fast/checkpoints/respin_vaan
   --manifest manifests/src/vaani_test.json --decoder rnnt --out preds/vaani_test_rnnt.json
 ```
 
-Or run everything, including pseudo-labelling and the second training stage, with
+Or run everything, including SraVaani pseudo-labelling, with
 `bash scripts/run_respin_vaani_pipeline.sh`.
 
 `run_finetune.sh` settings:

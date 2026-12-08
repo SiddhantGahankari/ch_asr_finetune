@@ -58,12 +58,17 @@ If the validation split is not accessible, `make_train_mix.py` holds out 400 `va
   - rows from the transcribed subset (which includes the test split);
   - clips already in any `manifests/src/vaani_*.json`;
   - clips in the CSVs given to `--exclude_csv`.
-- **Labels:** transcribes each clip with a fine-tuned checkpoint using both RNNT and CTC decoding, and keeps it when the
-  two transcripts differ by at most 10% of words. The RNNT transcript is the label.
-- **Yield:** about 45% of the audio it sees.
+- **Teacher:** [SraVaani-1.0](https://huggingface.co/ARTPARK-IISc/SraVaani-1.0). It is downloaded to
+  `models/sravaani/` (gated: accept its terms first) and run with greedy decoding.
+- **Confidence:** for each emitted token, the probability of the chosen token is recorded. A clip's confidence is the
+  mean over its tokens.
+- **Keeps** a clip when its confidence is at least `--min_conf` (default 0.85) and the normalized text passes the usual
+  filters: Devanagari only, at least 3 words, 4–25 characters per second, no repeat loops.
+- **Output:** each kept clip's confidence is saved as `conf` in `vaani_pl.json`. Look at its distribution after the
+  first few shards and adjust `--min_conf` to trade hours against label quality.
 
 ```bash
-python scripts/vaani_pseudo_label.py --out . --model <model.nemo> --ckpt <best.ckpt> --target_hours 50
+python scripts/vaani_pseudo_label.py --out . --target_hours 50 --min_conf 0.85
 ```
 
 The script can resume if interrupted, and it deletes each shard after processing it.
@@ -79,6 +84,6 @@ listing the human-labelled rows. Pass those manifests to `make_train_mix.py --va
 `scripts/run_respin_vaani_pipeline.sh` runs the whole thing:
 
 1. Downloads the Vaani splits.
-2. Trains on RESPIN + Vaani human labels.
-3. Pseudo-labels `PL_HOURS` (default 50) hours of Vaani audio with the best checkpoint.
-4. Retrains on RESPIN + Vaani human labels + pseudo labels.
+2. Pseudo-labels `PL_HOURS` (default 50) hours of Vaani audio with SraVaani-1.0, keeping clips with confidence of at
+   least `MIN_CONF` (default 0.85).
+3. Trains on RESPIN + Vaani human labels + pseudo labels.
