@@ -17,13 +17,21 @@ model.
 | IndicConformer-600M, no fine-tuning (RNNT) | - | 57.38 / 19.96 | 52.29 / 22.35 |
 | IndicConformer-600M, no fine-tuning (CTC) | - | 55.90 / 18.29 | 53.56 / 21.71 |
 | Fine-tuned, freeze 12/24 layers (RNNT) | RESPIN 100 h | 10.80 / 3.45 | 47.40 / 19.27 |
-| Fine-tuned, freeze 12/24 layers (RNNT) | RESPIN 100 h + Vaani 24 h¹ | **10.49** / **3.03** | 32.73 / 12.67 |
+| Fine-tuned, freeze 12/24 layers (RNNT) | RESPIN 100 h + Vaani 24 h¹ | 10.49 / 3.03 | 32.73 / 12.67 |
 | Fine-tuned, freeze 12/24 layers (CTC) | RESPIN 100 h + Vaani 24 h¹ | 10.96 / 3.03 | 34.35 / 12.98 |
-| [SraVaani-1.0](https://huggingface.co/ARTPARK-IISc/SraVaani-1.0) (430M, reference) | - | 12.80 / 3.71 | **32.49** / **12.27** |
+| Fine-tuned, freeze 6/24 layers (RNNT) | RESPIN 100 h + Vaani 24 h¹ | **9.93** / 2.86 | 32.82 / 12.76 |
+| Fine-tuned, freeze 6/24 layers (CTC) | RESPIN 100 h + Vaani 24 h¹ | 10.69 / 2.95 | 34.45 / 12.99 |
+| **Fine-tuned, freeze 12/24 layers (RNNT)** | RESPIN 100 h + Vaani 24 h¹ + Vaani pseudo 51 h² | 10.00 / **2.83** | **32.18** / 12.39 |
+| Fine-tuned, freeze 12/24 layers (CTC) | RESPIN 100 h + Vaani 24 h¹ + Vaani pseudo 51 h² | 10.78 / 3.01 | 33.01 / 12.53 |
+| [SraVaani-1.0](https://huggingface.co/ARTPARK-IISc/SraVaani-1.0) (430M, reference) | - | 12.80 / 3.71 | 32.49 / **12.27** |
 
 ¹ 10.9 h human-transcribed + 13.3 h pseudo-labelled Vaani clips from our own labelling pipeline. The public recipe
 below builds the same kind of set: the `train` split of `Vaani-transcription-part` plus confidence-filtered
 SraVaani-1.0 pseudo labels on untranscribed Vaani audio.
+
+² 50.8 h of untranscribed `ARTPARK-IISc/Vaani` audio (Chhattisgarh districts), labelled by the RESPIN + Vaani 24 h
+model. A clip was kept when its RNNT and CTC transcripts differed by at most 10% of words, which kept 50% of the 101 h
+seen. The public recipe uses SraVaani-1.0 as the teacher instead (see [docs/DATA.md](docs/DATA.md)).
 
 - **RESPIN test**: the full official Chhattisgarhi test split, with no utterances filtered out.
 - **Vaani test**: the Chhattisgarhi `test` split of `ARTPARK-IISc/Vaani-transcription-part`. Vaani transcripts put
@@ -31,7 +39,10 @@ SraVaani-1.0 pseudo labels on untranscribed Vaani audio.
   (`ए_सी`) become spaces.
 - **SraVaani-1.0 comparison**: it was run on the same clips here, so the comparison is direct. Its paper's own Vaani set
   (1.48 h) is not published. SraVaani was trained on Vaani data, so it may have seen some of these test clips.
-- **Experiments still running**: unfreezing more layers (freeze 6/24) and adding ~50 h of pseudo-labelled Vaani audio.
+- **Best model**: freeze 12/24, trained on 175 h (8 epochs, batch size 32, about 18 min per epoch on one 48 GB GPU).
+  The extra 51 h of pseudo-labelled Vaani lowered Vaani WER from 32.73 to 32.18 and RESPIN WER from 10.49 to 10.00.
+- **Unfreezing more layers** (freeze 6/24) helped RESPIN (10.49 → 9.93) but not Vaani (32.73 → 32.82), and each epoch
+  took about 20% longer. Freeze 12/24 is the default.
 
 ## How it works
 
